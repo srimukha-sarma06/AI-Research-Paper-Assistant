@@ -21,7 +21,7 @@ SET_SIZE = 3
 
 GROUP_SYSTEM = (
     "You group research keyword phrases into search queries. Use ONLY phrases from the list. "
-    'Reply with JSON only: {"sets": [["phrase", "phrase"], ...]} with 4-6 sets of 2-4 phrases each. '
+    'Reply with JSON only: {"sets": [["phrase", "phrase"], ...]} with exactly 4 different sets of 2-4 phrases each. '
     "Each set should describe one distinct topic of the paper."
 )
 
@@ -69,8 +69,20 @@ def cluster_sets(cands: list[Candidate], vecs: np.ndarray) -> list[list[str]]:
     return out
 
 
+_ARRAY = re.compile(r'\[\s*"[^"\[\]]*"(?:\s*,\s*"[^"\[\]]*")*\s*\]')
+
+
+def _parse_sets(raw: str) -> list[list[str]]:
+    """Parse the model's JSON. Small models often repeat a set until the token cap cuts the output mid-string,
+    so when strict parsing fails, keep every complete list that was written before the cut."""
+    try:
+        return [s for s in json.loads(raw)["sets"] if isinstance(s, list)]
+    except Exception:
+        return [json.loads(m) for m in _ARRAY.findall(raw)]
+
+
 async def llm_sets(llm, cands: list[Candidate]) -> list[list[str]]:
-    """One LLM call grouping existing candidates. Any failure, timeout or invalid output yields no sets."""
+    """One LLM call grouping existing candidates. Any failure, timeout or unusable output yields no sets."""
     if llm is None:
         return []
     try:
@@ -79,14 +91,14 @@ async def llm_sets(llm, cands: list[Candidate]) -> list[list[str]]:
                      max_tokens=config.KEYWORD_MAX_TOKENS, json_mode=True),
             timeout=config.KEYWORD_LLM_TIMEOUT,        # cancelling closes the connection, which frees Ollama
         )
-        data = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
         valid = {c.phrase for c in cands}
-        sets = []
-        for s in data["sets"]:
+        sets, seen = [], set()
+        for s in _parse_sets(raw):
             terms = [t.lower().strip() for t in s if isinstance(t, str) and t.lower().strip() in valid]
-            if len(terms) >= 2:
-                terms = list(dict.fromkeys(terms))
-                terms = [t for t in terms if not any(t != o and set(t.split()) <= set(o.split()) for o in terms)]
+            terms = list(dict.fromkeys(terms))
+            terms = [t for t in terms if not any(t != o and set(t.split()) <= set(o.split()) for o in terms)]
+            if len(terms) >= 2 and frozenset(terms) not in seen:
+                seen.add(frozenset(terms))
                 sets.append(terms[:4])
         return sets
     except Exception:

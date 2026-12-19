@@ -67,3 +67,28 @@ async def test_lookup_keywords_still_produced_when_llm_hangs(monkeypatch):
                 "method": "Message passing over atoms and bonds. Contrastive pretraining improves binding affinity. " * 4}
     qs = await asyncio.wait_for(generate_queries("GraphLoom", sections, Embedder(), llm=HangingLLM()), timeout=60)
     assert qs
+
+
+class ScriptedLLM:
+    model = "scripted"
+
+    def __init__(self, raw):
+        self.raw = raw
+
+    async def chat(self, *a, **k):
+        return self.raw
+
+
+CANDS = [Candidate(p, 1.0) for p in ("schmidhuber", "vae", "vizdoom", "mdn-rnn", "rnn", "latent vector")]
+
+
+async def test_truncated_repetitive_json_still_yields_the_complete_sets():
+    raw = ('{"sets": [["schmidhuber", "vae"], ["vizdoom", "mdn-rnn", "rnn"], ["vae", "latent vector"], '
+           '["vae", "latent vector"], ["vae", "latent vector"], ["vae", "late')           # cut off by the token cap
+    sets = await llm_sets(ScriptedLLM(raw), CANDS)
+    assert sets == [["schmidhuber", "vae"], ["vizdoom", "mdn-rnn", "rnn"], ["vae", "latent vector"]]   # no duplicates
+
+
+async def test_invented_phrases_and_garbage_are_dropped():
+    assert await llm_sets(ScriptedLLM('{"sets": [["not a candidate", "also invented"], ["vae", "rnn"]]}'), CANDS) == [["vae", "rnn"]]
+    assert await llm_sets(ScriptedLLM("sorry, I cannot help with that"), CANDS) == []
