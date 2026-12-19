@@ -1,0 +1,41 @@
+# --- Secrets: never commit. .env.example is the template and stays tracked.
+.env
+.env.*
+!.env.example
+
+# --- Runtime data created by the app (anchored to the repo root so tests/data/ stays tracked)
+# (Chroma index, uploaded PDFs, embedded dev Postgres in data/pgdata)
+/data/
+
+# --- Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# --- Test / tooling caches
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# --- Local model and download caches
+.cache/
+
+# --- Logs and scratch
+*.log
+*.pid
+
+# --- Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# LibreOffice lock files, e.g. .~lock.project_requirements.txt#
+.~lock.*#
+*.swp

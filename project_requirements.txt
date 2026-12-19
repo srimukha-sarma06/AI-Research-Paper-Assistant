@@ -1,0 +1,11 @@
+﻿AI Research Paper Assistant:
+We’re bulding a AI research paper assistant which can summarize papers, answer questions regarding the paper, look up related papers not in the references using the arxiv data api, Look up related YT videos using the youtube data api. All of this must be there on an interactive platform, whenever a user uploads a research paper, the summary must be given instantly and then the user can ask questions after that regarding the paper. The YT lookup and arxiv lookup need to be page redirects and should happen only after triggering that event.
+1. Summary:
+Use RAG on all sections of the research paper seperately and using all the section wise chunks, run a set of fixed queries to retrieve section wise summaries and then piece everything together afterward for the final summary.
+2. Questions:
+Normal RAG. Maybe you can filter it section wise to lower the computation.
+3. Arxiv lookup will have a mcp client connected to a mcp server. It recieves keywords using which itll do a arxiv.Search on it to retrieve the results. The keywords must be obtained from the paper itself. You can do 3-5 sets of keywords and do a top-k search for each set and then aggregate the results into a list of final papers.
+4. Yt lookup is done the same way as the arxiv lookup. Use a seperate mcp client and server for this.
+The final video url can be obtained using the video_id and inserting that into the url where the video_id will be the query parameter.
+For Obtaining the keywords you can use a fuzzy inference system. You can use an llm for obtaining sets of the keywords which get filtered out using fis if needed. Overall, try keeping llm integration to the minimum and make the system as deterministic as possible.Also, for testing, keep some tests for llm answer quality, RAG retrieval quality as well. All of these need to wrapped in a FastAPI backend, use different routers for each task and add those routers to the FastAPI app. Use a DB to store all the data, I was thinking cassandra as this application is very ‘write’ heavy but its your call.
+Ask me any questions you have before getting started.

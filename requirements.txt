@@ -1,0 +1,37 @@
+# Install CPU-only PyTorch FIRST (the default wheel pulls in ~2.5 GB of CUDA libraries):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# then:  pip install -r requirements.txt
+
+# --- Backend
+fastapi
+uvicorn
+python-multipart
+python-dotenv
+httpx
+pydantic
+sqlalchemy[asyncio]>=2
+asyncpg
+alembic
+
+# --- MCP servers and clients (arXiv / YouTube lookup)
+mcp>=2,<3
+arxiv
+
+# --- RAG pipeline
+pymupdf
+sentence-transformers
+chromadb
+rank-bm25
+
+# --- Keyword extraction (fuzzy inference system)
+scikit-fuzzy
+wordfreq
+
+# --- Frontend
+streamlit
+
+# --- Dev / tests
+pytest
+pytest-asyncio
+reportlab
+pixeltable-pgserver   # embedded Postgres: scripts/dev_db.py and the database tests
